@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CarbonRural — Calculadora de Créditos de Carbono</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; padding: 2rem 1rem; }
+  .wrap { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 2rem; border: 1px solid #e0e0e0; }
+  .logo { display: flex; align-items: center; gap: 12px; margin-bottom: 2rem; }
+  .logo-icon { width: 42px; height: 42px; background: #e1f5ee; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .logo-name { font-size: 20px; font-weight: 600; color: #0f6e56; }
+  .logo-tag { font-size: 12px; color: #888; }
+  .progress { height: 4px; background: #eee; border-radius: 2px; margin-bottom: 2rem; }
+  .progress-fill { height: 4px; border-radius: 2px; background: #1D9E75; transition: width .3s; }
+  .step-label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: .07em; margin-bottom: .75rem; }
+  .field { margin-bottom: 1rem; }
+  .field label { display: block; font-size: 14px; color: #555; margin-bottom: 5px; }
+  .field input, .field select { width: 100%; padding: 9px 12px; font-size: 14px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #1a1a1a; outline: none; transition: border .2s; }
+  .field input:focus, .field select:focus { border-color: #1D9E75; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .divider { border: none; border-top: 1px solid #f0f0f0; margin: 1.5rem 0; }
+  input[type=range] { width: 100%; accent-color: #1D9E75; }
+  .range-labels { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-top: 4px; }
+  .range-labels .mid { font-weight: 600; color: #1a1a1a; }
+  .btn { width: 100%; padding: .85rem; font-size: 15px; font-weight: 600; cursor: pointer; border-radius: 10px; border: none; background: #1D9E75; color: #fff; margin-top: 1rem; transition: background .2s; }
+  .btn:hover { background: #0f6e56; }
+  .btn-outline { width: 100%; padding: .75rem; font-size: 14px; font-weight: 500; cursor: pointer; border-radius: 10px; border: 1px solid #ddd; background: #fff; color: #1a1a1a; margin-top: .75rem; transition: background .2s; }
+  .btn-outline:hover { background: #f5f5f3; }
+  .result-area { background: #f5f5f3; border-radius: 12px; padding: 1.25rem; margin-top: 1.5rem; }
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+  .metric { background: #fff; border: 1px solid #e8e8e8; border-radius: 10px; padding: 1rem; }
+  .metric-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .metric-val { font-size: 22px; font-weight: 700; color: #1a1a1a; }
+  .metric-unit { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+  /* Diagnóstico */
+  .diag { border-radius: 12px; padding: 1.1rem 1.25rem; margin-top: 1.25rem; display: flex; align-items: flex-start; gap: 14px; }
+  .diag.alto  { background: #e1f5ee; border: 1px solid #9FE1CB; }
+  .diag.medio { background: #faeeda; border: 1px solid #FAC775; }
+  .diag.baixo { background: #faece7; border: 1px solid #F5C4B3; }
+  .diag-icon { font-size: 26px; flex-shrink: 0; margin-top: 2px; }
+  .diag-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .diag.alto  .diag-title { color: #085041; }
+  .diag.medio .diag-title { color: #633806; }
+  .diag.baixo .diag-title { color: #712B13; }
+  .diag-text { font-size: 13px; line-height: 1.55; }
+  .diag.alto  .diag-text { color: #0f6e56; }
+  .diag.medio .diag-text { color: #854F0B; }
+  .diag.baixo .diag-text { color: #993C1D; }
+
+  /* Checklist */
+  .checklist-box { background: #fff; border: 1px solid #e8e8e8; border-radius: 12px; padding: 1.1rem 1.25rem; margin-top: 1rem; }
+  .checklist-title { font-size: 13px; font-weight: 600; color: #555; margin-bottom: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+  .check-item { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #f5f5f3; font-size: 14px; }
+  .check-item:last-child { border-bottom: none; }
+  .check-item .icon { font-size: 18px; flex-shrink: 0; }
+  .check-item .label { flex: 1; }
+  .check-item .status-ok  { font-size: 11px; font-weight: 600; color: #0f6e56; background: #e1f5ee; padding: 2px 8px; border-radius: 6px; }
+  .check-item .status-pend { font-size: 11px; font-weight: 600; color: #854F0B; background: #faeeda; padding: 2px 8px; border-radius: 6px; }
+
+  .tip-box { background: #e1f5ee; border-left: 3px solid #1D9E75; border-radius: 0 8px 8px 0; padding: .75rem 1rem; font-size: 13px; color: #085041; line-height: 1.55; margin-top: 1rem; }
+  .warn-box { background: #faeeda; border-left: 3px solid #BA7517; border-radius: 0 8px 8px 0; padding: .75rem 1rem; font-size: 13px; color: #633806; line-height: 1.55; margin-top: .75rem; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 6px; background: #e1f5ee; color: #0f6e56; margin-left: 8px; vertical-align: middle; }
+  #resultado { display: none; }
+  .footer { text-align: center; font-size: 12px; color: #bbb; margin-top: 2rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="logo">
+    <div class="logo-icon">🌿</div>
+    <div>
+      <div class="logo-name">CarbonRural</div>
+      <div class="logo-tag">Calculadora de créditos de carbono</div>
+    </div>
+  </div>
+
+  <div class="progress"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+
+  <div class="step-label">Passo 1 de 3 — dados da fazenda</div>
+  <div class="field">
+    <label for="nome">Nome do produtor</label>
+    <input type="text" id="nome" placeholder="Ex: João Silva" oninput="atualizar()">
+  </div>
+  <div class="grid2">
+    <div class="field">
+      <label for="hectares">Área total (hectares)</label>
+      <input type="number" id="hectares" placeholder="Ex: 120" min="1" oninput="atualizar()">
+    </div>
+    <div class="field">
+      <label for="anos">Anos pretendidos</label>
+      <input type="number" id="anos" placeholder="Ex: 5" min="1" max="30" oninput="atualizar()">
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="step-label">Passo 2 de 3 — tipo de vegetação e prática</div>
+  <div class="field">
+    <label for="vegetacao">Vegetação predominante</label>
+    <select id="vegetacao" onchange="atualizar()">
+      <option value="">Selecione...</option>
+      <option value="mata_nativa">Mata nativa / Floresta</option>
+      <option value="cerrado">Cerrado</option>
+      <option value="pastagem">Pastagem degradada em recuperação</option>
+      <option value="cana">Cana-de-açúcar</option>
+      <option value="soja">Soja / Grãos</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="pratica">Prática sustentável adotada</label>
+    <select id="pratica" onchange="atualizar()">
+      <option value="">Selecione...</option>
+      <option value="plantio_direto">Plantio direto</option>
+      <option value="recuperacao">Recuperação de pastagem</option>
+      <option value="preservacao">Preservação de mata nativa</option>
+      <option value="integracao">Integração lavoura-pecuária-floresta</option>
+      <option value="agroflores">Sistemas agroflorestais</option>
+    </select>
+  </div>
+
+  <hr class="divider">
+
+  <div class="step-label">Passo 3 de 3 — preço de mercado</div>
+  <div class="field">
+    <label for="preco">Preço por tonelada de CO₂ (R$) <span style="font-size:12px;color:#aaa">— mercado voluntário, ref. 2025</span></label>
+    <input type="range" id="preco" min="50" max="400" step="10" value="150" oninput="atualizar()">
+    <div class="range-labels">
+      <span>R$ 50</span>
+      <span class="mid" id="preco-label">R$ 150</span>
+      <span>R$ 400</span>
+    </div>
+  </div>
+
+  <button class="btn" onclick="calcular()">🌱 Calcular potencial de carbono</button>
+
+  <div id="resultado">
+    <hr class="divider">
+    <div class="step-label">Resultado estimado <span class="badge" id="nome-badge"></span></div>
+
+    <div class="result-area">
+      <div class="result-grid">
+        <div class="metric">
+          <div class="metric-label">Carbono sequestrado / ano</div>
+          <div class="metric-val" id="r-toneladas">—</div>
+          <div class="metric-unit">toneladas de CO₂</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Créditos no período</div>
+          <div class="metric-val" id="r-total">—</div>
+          <div class="metric-unit">toneladas totais</div>
+        </div>
+        <div class="metric" style="grid-column: span 2;">
+          <div class="metric-label">Receita estimada para o produtor</div>
+          <div class="metric-val" id="r-receita">—</div>
+          <div class="metric-unit">valor total no período</div>
+        </div>
+      </div>
+      <div class="tip-box" id="tip-box"></div>
+    </div>
+
+    <!-- Diagnóstico de elegibilidade -->
+    <div id="diagnostico"></div>
+
+    <!-- Checklist de documentos -->
+    <div class="checklist-box">
+      <div class="checklist-title">📋 Documentos necessários para certificação</div>
+      <div class="check-item">
+        <span class="icon">✅</span>
+        <span class="label">Área da propriedade informada</span>
+        <span class="status-ok">Concluído</span>
+      </div>
+      <div class="check-item">
+        <span class="icon">⬜</span>
+        <span class="label">CAR — Cadastro Ambiental Rural</span>
+        <span class="status-pend">Pendente</span>
+      </div>
+      <div class="check-item">
+        <span class="icon">⬜</span>
+        <span class="label">Documentação fundiária (escritura ou contrato)</span>
+        <span class="status-pend">Pendente</span>
+      </div>
+      <div class="check-item">
+        <span class="icon">⬜</span>
+        <span class="label">Evidências de manejo sustentável</span>
+        <span class="status-pend">Pendente</span>
+      </div>
+      <div class="check-item">
+        <span class="icon">⬜</span>
+        <span class="label">Laudo técnico de certificadora independente</span>
+        <span class="status-pend">Pendente</span>
+      </div>
+    </div>
+
+    <div class="warn-box">⚠️ Estimativa baseada em médias do IPCC e EMBRAPA. O valor real depende de auditoria e certificação independente.</div>
+    <button class="btn-outline" onclick="window.print()">🖨️ Imprimir / salvar como PDF</button>
+  </div>
+
+  <div class="footer">CarbonRural · CICSIC 2026 · UNESP Presidente Prudente</div>
+</div>
+
+<script>
+var fatores = {
+  mata_nativa: { plantio_direto: 4.5, recuperacao: 4.0, preservacao: 6.0, integracao: 5.0, agroflores: 5.5 },
+  cerrado:     { plantio_direto: 3.0, recuperacao: 3.5, preservacao: 4.0, integracao: 3.8, agroflores: 4.2 },
+  pastagem:    { plantio_direto: 2.5, recuperacao: 4.5, preservacao: 2.0, integracao: 4.0, agroflores: 3.5 },
+  cana:        { plantio_direto: 3.2, recuperacao: 2.0, preservacao: 2.5, integracao: 3.0, agroflores: 2.8 },
+  soja:        { plantio_direto: 3.5, recuperacao: 2.2, preservacao: 2.8, integracao: 3.3, agroflores: 3.0 }
+};
+
+var dicas = {
+  mata_nativa: '🌳 Mata nativa tem o maior potencial de sequestro — entre 4 e 6 t/ha/ano. Essa propriedade está sentada em um ativo ambiental muito valioso.',
+  cerrado:     '🌿 Cerrado é bioma prioritário para o mercado de carbono brasileiro. Projetos aqui têm alta aceitação entre compradores nacionais e internacionais.',
+  pastagem:    '🐄 Recuperação de pastagem é a prática com maior escala no Brasil e com boa aceitação pelo mercado voluntário de carbono.',
+  cana:        '🌾 Cana-de-açúcar tem menor potencial isolado, mas práticas integradas de manejo podem aumentar significativamente o sequestro.',
+  soja:        '🫘 Plantio direto em soja é uma das práticas mais comuns, com metodologias de certificação já bem estabelecidas no Brasil.'
+};
+
+function diagnostico(fator) {
+  if (fator >= 4.0) return {
+    classe: 'alto', icone: '🟢', titulo: 'Potencial Alto',
+    texto: 'Sua propriedade apresenta alto potencial para participação em programas de crédito de carbono. O CarbonRural pode guiar todo o processo de certificação de forma simples e rápida.'
+  };
+  if (fator >= 3.0) return {
+    classe: 'medio', icone: '🟡', titulo: 'Potencial Médio',
+    texto: 'Sua propriedade tem boas condições para gerar créditos de carbono. Com algumas melhorias no manejo e apoio técnico, é possível aumentar o potencial de sequestro significativamente.'
+  };
+  return {
+    classe: 'baixo', icone: '🔴', titulo: 'Potencial Baixo',
+    texto: 'O potencial atual é limitado, mas existem práticas que podem mudar esse cenário. O CarbonRural identifica as melhores ações para aumentar o sequestro da sua propriedade.'
+  };
+}
+
+function atualizar() {
+  var p = 0;
+  if (document.getElementById('nome').value) p += 15;
+  if (document.getElementById('hectares').value) p += 20;
+  if (document.getElementById('anos').value) p += 15;
+  if (document.getElementById('vegetacao').value) p += 25;
+  if (document.getElementById('pratica').value) p += 25;
+  document.getElementById('prog').style.width = p + '%';
+  document.getElementById('preco-label').textContent = 'R$ ' + document.getElementById('preco').value;
+}
+
+function calcular() {
+  var ha    = parseFloat(document.getElementById('hectares').value) || 0;
+  var anos  = parseFloat(document.getElementById('anos').value) || 1;
+  var veg   = document.getElementById('vegetacao').value;
+  var prat  = document.getElementById('pratica').value;
+  var preco = parseFloat(document.getElementById('preco').value);
+  var nome  = document.getElementById('nome').value || 'Produtor';
+
+  if (!ha || !veg || !prat) {
+    alert('Preencha todos os campos antes de calcular.');
+    return;
+  }
+
+  var fator     = (fatores[veg] && fatores[veg][prat]) || 3.0;
+  var ton_ano   = Math.round(ha * fator * 10) / 10;
+  var ton_total = Math.round(ton_ano * anos * 10) / 10;
+  var receita   = Math.round(ton_total * preco);
+
+  document.getElementById('r-toneladas').textContent = ton_ano.toLocaleString('pt-BR');
+  document.getElementById('r-total').textContent     = ton_total.toLocaleString('pt-BR');
+  document.getElementById('r-receita').textContent   = 'R$ ' + receita.toLocaleString('pt-BR');
+  document.getElementById('nome-badge').textContent  = nome;
+  document.getElementById('tip-box').textContent     = dicas[veg] || '';
+
+  var diag = diagnostico(fator);
+  document.getElementById('diagnostico').innerHTML =
+    '<div class="diag ' + diag.classe + '">' +
+      '<div class="diag-icon">' + diag.icone + '</div>' +
+      '<div>' +
+        '<div class="diag-title">' + diag.titulo + '</div>' +
+        '<div class="diag-text">' + diag.texto + '</div>' +
+      '</div>' +
+    '</div>';
+
+  document.getElementById('resultado').style.display = 'block';
+  document.getElementById('prog').style.width = '100%';
+  document.getElementById('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>
